@@ -20,16 +20,23 @@ jobs:
           node-version: '20'
 
       - name: Build app.zapp
-        run: node make-zapp.mjs app app.zapp
+        run: |
+          mkdir -p out
+          node make-zapp.mjs app out/app.zapp
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v1
         with:
-          subject-path: app.zapp
+          subject-path: out/app.zapp
 
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+      # Publish the attested .zapp to a delivery branch so consumers can fetch the
+      # bytes from a CORS-enabled, commit-pinned raw URL (release-asset downloads
+      # send no CORS header). Pushing here does not retrigger this workflow (it
+      # runs on main only). The bytes are untrusted delivery — authority is the
+      # attestation, not the branch.
+      - name: Publish app.zapp to delivery branch
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          files: app.zapp
-          tag_name: run-${{ github.run_number }}
-          prerelease: false
+          branch: zapp-dist
+          folder: out
+          single-commit: true
